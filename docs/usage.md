@@ -101,3 +101,44 @@ python3 scripts/validation/inspect-export.py data/raw/zb202_iot/<snapshot>
 ```
 
 输出文件必须是新文件。预测输入只读取历史 values/ages/timestamps，检查 checkpoint、处理数据和特征规则的哈希或一致性；不读取未来标签，也不代表改变风阀后的响应。具体结果和验证限制见[评估协议](forecasting-validation.md)。
+
+## 五点温湿度两小时预测
+
+在项目根目录运行以下命令。训练目录须为新目录；重放已有运行时直接使用后两条命令。
+
+```sh
+.venv/bin/python -m pip install -r requirements/climate-forecasting-lock.txt
+.venv/bin/python scripts/experiments/climate_forecast.py train artifacts/forecasting/climate-rerun
+.venv/bin/python scripts/validation/verify_climate.py artifacts/forecasting/climate-rerun
+.venv/bin/python scripts/experiments/climate_forecast.py predict artifacts/forecasting/climate-rerun
+```
+
+默认输入为截至 2026-11-02 的 causal-v1 快照。train 和 predict 都可通过 --data 指定相同点位命名与五分钟网格的新处理目录。predict 在快照的最后一个完整时间格起报，输出各点未来 5 到 120 分钟的温度（°C）和相对湿度（%）。某点所需输入不可用时，该点返回 null。运行目录中的 joblib 权重仅从可信本地来源加载。
+
+每个测点独立使用本点当前及过去 5、15、30、60、120、240 分钟的温湿度与读数年龄，以及日周期、香港本地周末标志。输入允许使用 15 分钟内的历史读数。AM308 上报间隔约十分钟，模型将 24 个输出分为奇偶步长两组，各组用对应 12 个标签均有实测的样本学习相对当前值的变化。验证和测试按每一个真实标签计分。两个学习模型分别为标准化岭回归和 Extra Trees；每个变量全体测点共享模型类型，各点有独立参数。
+
+最后 28 天等分为验证和测试两段，之前的数据用于拟合，各样本的最后一个预测时刻必须落在本段。全体有效标签汇总计算 MAE，故较高频点权重更大；metrics.json 同时给出各点指标。验证段 120 分钟 MAE 最低者入选，冻结后使用相同权重评估测试段。npz 文件按时段、测点、候选保存 UTC 起报时间、实测与预测，数组每列对应一个五分钟步长。该快照的部分时段已用于早期 CO₂ 实验。历史运行模式下的外推误差不能估计主动改变设备设定后的响应。
+
+## 三参数两小时预测与灰箱模型验收
+
+在项目根目录运行。联合入口默认使用 2026-11-02 快照及本次验收选中的三个模型。每个点位返回 24 个 CO₂（ppm）、温度（°C）及相对湿度（%）预测值，共用一个起报时刻和 5 至 120 分钟的时间轴。--processed 可指定新快照，--co2-run、--thermal-run 可指定重训产物。输出路径须为新文件。
+
+```sh
+.venv/bin/python scripts/forecast_room.py --output artifacts/forecasting/room-latest.json
+```
+
+CO₂ 比较持续值、NLinear、TCN、质量守恒、质量守恒加残差。每个候选接收同一 48 步历史和实测标签；持续值只读取末值。质量守恒采用 dC/dt = g + k(Cout − C)，Cout 固定 420 ppm，利用历史估计有效 k（0.1～6/h）和 g（0～600 ppm/h），在每次起报后的两小时内固定。混合模型冻结已训练的守恒参数，用神经网络从历史预测每一步有界的额外源汇（±120 ppm/h），通过同一换气项积分。神经网络以种子 42 训练，使用训练末尾单独七天的第 24 步 MAE 早停。模型间按随后 14 天的第 24 步 MAE 选型。
+
+温度和水分模型分别对状态 T 和含湿量 w（g/kg 干空气）拟合 dS/dt = k(E−S)。每个点有独立的有效平衡状态 E 和衰减率 k，训练段拟合两小时变化量。残差版冻结二者，根据历史估计有界的热量或水分附加趋势并解析积分。假设气压 101.325 kPa，通过饱和水汽压在 T、w 与相对湿度之间转换。湿度预测使用同一候选自身预测的未来温度。设备热量、新风量、产湿量及冷凝过程未单独辨识，所得参数只描述历史运行状态。这些简化平衡的物理依据见 [EnergyPlus 工程参考](https://energyplus.net/assets/nrel_custom/pdfs/pdfs_v22.2.0/EngineeringReference.pdf)。
+
+复跑时在项目根目录使用新目录。联合预测依赖 forecasting-lock.txt 与 climate-forecasting-lock.txt 两份依赖。核验程序使用第一轮气候实验的保存标签核对测点和时刻，并对三个参数重放冻结权重。
+
+```sh
+co2_run=artifacts/forecasting/co2-24-rerun
+thermal_run=artifacts/forecasting/thermohygro-24-rerun
+processed=data/processed/zb202_iot/2026-11-02T13-25-47.919Z/causal-v1-7381ba7c18e8
+.venv/bin/python scripts/experiments/co2_24.py "$co2_run"
+.venv/bin/python scripts/experiments/thermohygro.py train "$thermal_run"
+.venv/bin/python scripts/forecast.py predict --config "$co2_run/frozen.json" --processed "$processed" --output "$co2_run/example.json"
+.venv/bin/python scripts/validation/verify_room24.py "$co2_run" "$thermal_run" artifacts/forecasting/climate-20261127
+```

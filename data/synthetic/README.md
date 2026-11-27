@@ -1,9 +1,9 @@
-# 模拟生成数据
+# Simulated ventilation scenarios
 
-仅放模拟器生成的结果，不代表真实 BA 观测。运行 `python3 scripts/simulate.py` 会创建独立运行目录，包含：
+Run `python3 scripts/simulate.py` from the repository root to create a local scenario directory. The default scenario uses assumed inputs.
 
-- `timeseries.csv`：按控制策略区分的模拟时间序列，每行描述一个时间区间。
-- `summary.json`：模拟 CO₂ 峰值、终值和累计新风体积；不是节能结果。
-- `manifest.json`：synthetic 标记、完整配置、输入与代码哈希、输出校验和及模型限制。
+- `timeseries.csv` contains one row per simulated interval and control strategy.
+- `summary.json` records peak and final CO₂ concentration and cumulative outdoor air volume.
+- `manifest.json` identifies synthetic data and records configuration, hashes, output checksums and model limits.
 
-默认情景全部使用假设输入，没有回放真实传感器数据。生成目录默认不提交 Git，保留配置和代码即可重新运行。
+The simulator measures outdoor air volume in the scenarios. Energy consumption requires additional equipment measurements. [Scenario configuration](../../configs/scenarios/demo.json) · [Simulation program](../../scripts/simulate.py)

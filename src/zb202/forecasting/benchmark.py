@@ -15,6 +15,7 @@ from .data import SENSORS, digest, iso, sample_origins
 from .evaluation import predict, scores
 from .features import build_inputs
 from .tcn import TCN, IndependentTCN
+from .mass_balance import MassBalance, Persistence, ResidualBalance
 from .linear import NLinear, DLinear, MaskAwareLinear
 from .structured import DecompositionStateRNN, RelaxationForecast
 from .patch_transformer import PatchTransformer
@@ -59,22 +60,25 @@ def summarize(pred, truth, mask, baseline):
 
 def build_model(kind, input_features, targets, cfg, norm=None):
     """Construct the same model for fitting and checkpoint inference."""
-    factories = {'tcn': TCN, 'lstm': DirectLSTM, 'independent_tcn': IndependentTCN,
+    factories = {'persistence': Persistence, 'balance': MassBalance, 'balance_residual': ResidualBalance,
+                 'tcn': TCN, 'lstm': DirectLSTM, 'independent_tcn': IndependentTCN,
                  'nlinear': NLinear, 'dlinear': DLinear, 'mask_linear': MaskAwareLinear,
                  'decomp_srnn': DecompositionStateRNN, 'relaxation': RelaxationForecast,
                  'patch_transformer': PatchTransformer}
     if kind not in factories:
         raise ValueError('Unknown neural model: ' + kind)
-    if kind == 'relaxation':
+    if kind in ('relaxation', 'balance', 'balance_residual'):
         if norm is None:
-            raise ValueError('Relaxation requires training-only normalization')
+            raise ValueError('Model requires training-only normalization')
         cfg = dict(cfg, target_mean=norm['target_mean'], target_scale=norm['target_scale'])
     return factories[kind](input_features, targets, cfg)
 
 
-def fit_neural(kind, x, current, y, origins, cfg, norm, seed):
+def fit_neural(kind, x, current, y, origins, cfg, norm, seed, balance_state=None):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     model = build_model(kind, x.shape[1], current.shape[1], cfg, norm)
+    if kind == 'balance_residual':
+        model.base.load_state_dict(balance_state)
     loaders = {k: DataLoader(Windows(x, current, y, idx, cfg), batch_size=cfg['batch_size'],
                              shuffle=k == 'train', num_workers=0) for k, idx in origins.items()}
     mean, scale = np.array(norm['target_mean']), np.array(norm['target_scale'])
@@ -91,6 +95,9 @@ def fit_neural(kind, x, current, y, origins, cfg, norm, seed):
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.)
             optimizer.step()
         vp, vy, vm, _ = predict(model, loaders['validation'], mean, scale)
+        step = cfg.get('early_stop_step')
+        if step is not None:
+            vp, vy, vm = vp[:, step-1], vy[:, step-1], vm[:, step-1]
         value = scores(vp, vy, vm)['mae_ppm']
         history.append({'epoch': epoch+1, 'inner_validation_mae_ppm': value})
         if value < best:

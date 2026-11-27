@@ -1,0 +1,8 @@
+{
+  "processed": "data/processed/zb202_iot/2026-11-02T13-25-47.919Z/causal-v1-7381ba7c18e8",
+  "models": ["persistence", "nlinear", "balance", "balance_residual", "tcn"],
+  "validation_days": 14,
+  "test_days": 14,
+  "early_stopping_days": 7,
+  "model_config": {"horizon_steps": 24, "early_stop_step": 24, "epochs": 8, "patience": 3, "channels": 16, "seed": 42, "outdoor_assumption_ppm": 420}
+}

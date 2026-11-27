@@ -1,13 +1,13 @@
 # 新聊天交接
 
-更新：2026-10-25。只记录继续工作所需信息；阶段状态见[项目路线](PROJECT_PLAN.md)，完整结果见[最终技术报告](<reports/2026-10-20 report.md>)。
+更新：2026-10-25。只记录继续工作所需信息；阶段状态见[项目路线](roadmap.md)，完整结果见[最终技术报告](<../../reports/2026-10-20 report.md>)。
 
 ## 先读
 
-1. [README](README.md)：目录与文档入口。
-2. [阶段汇报](<reports/2026-10-20 report.md>)：输入输出、方法对比、假设、结果及局限。
-3. [评估协议](docs/forecasting-validation.md)、[物理参数](docs/assumptions.md)：开发与用途约束。
-4. [使用说明](docs/usage.md)：现有命令；不要仅为重建上下文重新训练。
+1. [README](../../README.md)：目录与文档入口。
+2. [阶段汇报](<../../reports/2026-10-20 report.md>)：输入输出、方法对比、假设、结果及局限。
+3. [评估协议](../forecasting-validation.md)、[物理参数](../assumptions.md)：开发与用途约束。
+4. [使用说明](../usage.md)：现有命令；不要仅为重建上下文重新训练。
 
 ## 当前可复用状态
 

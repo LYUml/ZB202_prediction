@@ -1,4 +1,4 @@
-"""从已冻结NPZ重算指标，保存CSV与来源记录。"""
+"""Recompute metrics and provenance from the frozen prediction archive."""
 from _figbase import *
 import csv,hashlib
 out=BASE/'data';out.mkdir(exist_ok=True)
@@ -18,4 +18,4 @@ with (out/'real_co2_confirmation.csv').open('w') as f:
  for i,t in enumerate(dates(z['target_bin_end_utc'][:,0])):w.writerow([t.isoformat()]+[float(y[i,0,j]) if m[i,0,j] else '' for j in range(5)])
 provenance=dict(source=str(RUN.relative_to(ROOT)),predictions_sha256=hashlib.sha256((RUN/'predictions.npz').read_bytes()).hexdigest(),origin_range_utc8=[d.isoformat() for d in dates(z['origins'][[0,-1]])],observed_label_items=int(m.sum()),overlapping_origins=len(e),metrics_reproduced=True,model_mae_ppm=float(np.nanmean(abs(e))),baseline_mae_ppm=float(np.nanmean(abs(be))),mae_improvement_fraction=float(1-np.nanmean(abs(e))/np.nanmean(abs(be))),timezone='UTC+8',scope='Frozen later-time confirmation; repeated labels across horizons are not independent samples; no model fitting or synthetic data',python=sys.executable)
 (out/'provenance.json').write_text(json.dumps(provenance,ensure_ascii=False,indent=2))
-print('指标重算、数据哈希与来源记录已保存。')
+print('Saved metrics, checksums and provenance.')

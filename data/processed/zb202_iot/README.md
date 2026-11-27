@@ -1,10 +1,8 @@
-# 从真实数据处理得到的结果
+# Processed IoT observations
 
-`<原始快照>/causal-v1-<内容哈希>/` 由 `scripts/forecast.py prepare` 或 train 生成。
+The [preparation command](../../../docs/room-forecasting.md#rebuild-from-a-checkout) writes each snapshot to a pipeline directory named with its version and content hash.
 
-- aligned.npz：UTC 五分钟网格、因果输入、数据年龄、只含真实观测的未来标签。
-- manifest.json：字段、输入 SHA-256、完整配置、处理代码哈希、覆盖与间断摘要。
+- `aligned.npz` contains UTC five-minute timestamps, historical readings, their ages and observed CO₂ targets.
+- `manifest.json` records fields, input and code hashes, configuration, coverage and gaps.
 
-输入读取允许在配置的期限内使用最近历史观测；标签从不前向填充。占用和门磁是最近事件值，不代表已确认的持久状态或完整人数。原始记录时间不包含接收延迟。
-
-结果默认不提交，可由原始快照和代码重新生成。标准化与训练/验证/测试切分由训练模块完成，参数只使用训练时间段。
+Inputs can reuse past readings within a configured age limit. A target requires an observation in its own time bin. Occupancy and door events record the latest event; persistent room occupancy and headcounts require additional information. Source timestamps describe the event time. Training code handles chronological splits and fits normalization on the training period.
