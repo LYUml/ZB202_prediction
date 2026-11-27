@@ -18,7 +18,7 @@ The November 2 raw snapshot is tracked. The aligned arrays and trained weights a
 python3 -m venv .venv
 py=.venv/bin/python
 "$py" -m pip install -r requirements/forecasting-lock.txt -r requirements/climate-forecasting-lock.txt
-"$py" scripts/forecast.py prepare --config configs/forecasting/latest-tcn.json
+"$py" scripts/forecast.py prepare --config configs/forecasting/room-snapshot.json
 
 runs=artifacts/forecasting
 co2="$runs/co2-rebuild"
