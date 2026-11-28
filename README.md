@@ -1,20 +1,19 @@
 # ZB202 room forecasting
 
-Forecast CO₂, temperature and relative humidity at five indoor sensors, every five minutes for the next two hours. The selected CO₂ model combines a mass balance with a learned residual. Temperature and humidity use persistence. The forecasts describe historical room operation. A separate simulator explores ventilation scenarios under assumed equipment settings.
+Forecast CO₂, temperature and relative humidity at five indoor sensors every five minutes for the next 24 hours. The rolling forecast includes a point estimate and an empirically calibrated interval for each step. The first two hours use the verified mass-balance CO₂ model and temperature and humidity persistence. A separate simulator explores ventilation scenarios under assumed equipment settings.
 
 ## Documentation
 
-- [Run a room forecast, rebuild the models, or reproduce the checks](docs/room-forecasting.md)
-- [Joint prediction program](scripts/forecast_room.py) · [Training programs](scripts/experiments/) · [Verification programs](scripts/validation/)
-- [Data sources and snapshot format](data/README.md) · [Processed observations](data/processed/zb202_iot/README.md) · [Simulation outputs](data/synthetic/README.md)
-- [Ventilation scenario assumptions](docs/assumptions.md)
+- [Methodology](docs/methodology.md) — how the forecasts use measurements, physical balances, activity signals and uncertainty intervals.
+- [Model performance](<reports/2026-11-28 report.md>) — candidate errors, interval coverage and performance after activity signals.
 
 ## Repository layout
 
 ```text
 configs/           Experiment protocols and simulated equipment settings
 data/              Raw snapshots, processed observations and synthetic data
-docs/              Room forecasting and ventilation assumptions
+docs/              Forecast methods, operating instructions and assumptions
+reports/           Model performance comparisons
 influxdb/          Snapshot export and verification tools
 requirements/      Python environment specifications
 scripts/           Prediction, simulation, training and verification entry points
