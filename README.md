@@ -12,8 +12,8 @@ Forecast CO₂, temperature and relative humidity at five indoor sensors every f
 ```text
 configs/           Experiment protocols and simulated equipment settings
 data/              Raw snapshots, processed observations and synthetic data
-docs/              Forecast methods, operating instructions and assumptions
-reports/           Model performance comparisons
+docs/              Forecasting methodology
+reports/           Performance of each forecasting method
 influxdb/          Snapshot export and verification tools
 requirements/      Python environment specifications
 scripts/           Prediction, simulation, training and verification entry points
